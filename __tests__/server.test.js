@@ -1,16 +1,13 @@
 import app from "#app";
 import db from "#db/client";
 import request from "supertest";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it, beforeAll } from "vitest";
 
 beforeAll(async () => {
-  await db.connect();
-  await db.query("BEGIN");
+  await db.query("DELETE FROM users WHERE username = 'tasktesttask'");
 });
-afterAll(async () => {
-  await db.query("ROLLBACK");
-  await db.end();
-});
+
+afterAll(() => db.end());
 
 describe("/users router", () => {
   describe("POST /users/register", () => {
@@ -64,11 +61,12 @@ describe("/tasks router", () => {
     const response = await request(app)
       .post("/users/login")
       .send({ username: "tasktesttask", password: "password" });
-    token = response.text;
+    token = response.body.token;
   });
 
   describe("POST /tasks", () => {
     it("sends 400 if the body is missing required fields", async () => {
+      await db.query("BEGIN");
       await db.query("SAVEPOINT s");
       const response = await request(app)
         .post("/tasks")
@@ -76,15 +74,18 @@ describe("/tasks router", () => {
         .set("Authorization", `Bearer ${token}`);
       expect(response.status).toBe(400);
       await db.query("ROLLBACK TO s");
+      await db.query("COMMIT");
     });
 
     it("sends 401 if a valid token is not attached", async () => {
+      await db.query("BEGIN");
       await db.query("SAVEPOINT s");
       const response = await request(app)
         .post("/tasks")
         .send({ title: "New Task", description: "Task description" });
       expect(response.status).toBe(401);
       await db.query("ROLLBACK TO s");
+      await db.query("COMMIT");
     });
 
     it("creates a new task and sends it back with status 201", async () => {

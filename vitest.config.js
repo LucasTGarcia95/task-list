@@ -1,8 +1,36 @@
-import { loadEnvFile } from "node:process";
 import { defineConfig } from "vitest/config";
+import path from "path";
+import { fileURLToPath } from "url";
+import dotenv from "dotenv";
 
-export default defineConfig(() => ({
+dotenv.config();
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
+export default defineConfig({
   test: {
-    env: loadEnvFile(),
+    globals: true,
+    environment: "node",
   },
-}));
+  resolve: {
+    alias: [
+      {
+        find: /^#api\/(.+)/,
+        replacement: path.resolve(__dirname, "api") + "/$1",
+      },
+      {
+        find: /^#middleware\/(.+)/,
+        replacement: path.resolve(__dirname, "middleware") + "/$1",
+      },
+      {
+        find: /^#utils\/(.+)/,
+        replacement: path.resolve(__dirname, "utils") + "/$1",
+      },
+      {
+        find: /^#db\/(.+)/,
+        replacement: path.resolve(__dirname, "db") + "/$1",
+      },
+      { find: "#app", replacement: path.resolve(__dirname, "app.js") },
+    ],
+  },
+});

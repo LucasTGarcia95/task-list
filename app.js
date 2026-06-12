@@ -1,6 +1,25 @@
 import express from "express";
+import morgan from "morgan";
+
+import getUserFromToken from "#middleware/getUserFromToken";
+import usersRouter from "#api/users";
+import tasksRouter from "#api/tasks";
+
 const app = express();
+
 export default app;
+
+app.use(morgan("dev"));
+app.use(express.json());
+
+app.use(getUserFromToken);
+
+app.use("/users", usersRouter);
+app.use("/tasks", tasksRouter);
+
+app.get("/", (req, res) => {
+  res.send({ message: "TaskList API is running" });
+});
 
 app.use((err, req, res, next) => {
   switch (err.code) {
